@@ -97,24 +97,24 @@ export default function BillingPage() {
             ))}
           </ul>
           {plan === "pro" ? (
-            <button
-              disabled
-              className="w-full bg-indigo-500/20 text-indigo-400 font-medium py-2.5 rounded-lg text-sm cursor-not-allowed"
-            >
-              Current Plan ✓
-            </button>
-          ) : (
-            <button
-              onClick={async () => {
-                const res = await fetch("/api/stripe/checkout", { method: "POST" });
-                const data = await res.json();
-                if (data.url) window.location.href = data.url;
-              }}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm transition-colors"
-            >
-              Upgrade to Pro
-            </button>
-          )}
+  <button
+    disabled
+    className="w-full bg-indigo-500/20 text-indigo-400 font-medium py-2.5 rounded-lg text-sm cursor-not-allowed"
+  >
+    Current Plan ✓
+  </button>
+) : (
+  <button
+    onClick={async () => {
+      const res = await fetch("/api/paystack/checkout", { method: "POST" });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+    }}
+    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm transition-colors"
+  >
+    Upgrade to Pro
+  </button>
+)}
         </div>
       </div>
 
