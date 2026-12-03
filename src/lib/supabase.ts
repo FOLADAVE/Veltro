@@ -7,6 +7,7 @@ export type Profile = {
   business_name: string | null
   avatar_url: string | null
   plan: 'free' | 'pro'
+  plan_expires_at: string | null
   created_at: string
 }
 

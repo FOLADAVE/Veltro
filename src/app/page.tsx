@@ -1,6 +1,18 @@
 import Link from "next/link";
 import Image from "next/image";
-import { BarChart2, Shield, Users, CreditCard, FolderOpen, FileText } from "lucide-react";
+import {
+  BarChart2,
+  Shield,
+  Users,
+  CreditCard,
+  FolderOpen,
+  FileText,
+  Check,
+  MapPin,
+  Monitor,
+  Palette,
+  PenLine,
+} from "lucide-react";
 
 const features = [
   {
@@ -35,6 +47,24 @@ const features = [
   },
 ];
 
+const audiences = [
+  {
+    icon: Monitor,
+    role: "Frontend Developers",
+    desc: "Track client projects, manage retainers and know your monthly revenue.",
+  },
+  {
+    icon: Palette,
+    role: "Designers",
+    desc: "Manage design briefs, client feedback rounds and send professional invoices.",
+  },
+  {
+    icon: PenLine,
+    role: "Copywriters & Marketers",
+    desc: "Track content projects, client deliverables and chase payments professionally.",
+  },
+];
+
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-slate-950 text-white">
@@ -55,7 +85,8 @@ export default function HomePage() {
       {/* Hero */}
       <section className="max-w-6xl mx-auto px-6 py-24 text-center">
         <div className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs px-3 py-1.5 rounded-full mb-6">
-          🇳🇬 Built for Nigerian freelancers & agencies
+          <MapPin size={14} className="text-indigo-400" />
+          Built for Nigerian freelancers &amp; agencies
         </div>
         <h1 className="text-5xl md:text-6xl font-bold text-white mb-6 leading-tight">
           Stop managing your
@@ -112,15 +143,13 @@ export default function HomePage() {
           <p className="text-slate-400">If you earn from client work, Veltro is for you.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {[
-            { emoji: "💻", role: "Frontend Developers", desc: "Track client projects, manage retainers and know your monthly revenue." },
-            { emoji: "🎨", role: "Designers", desc: "Manage design briefs, client feedback rounds and send professional invoices." },
-            { emoji: "✍️", role: "Copywriters & Marketers", desc: "Track content projects, client deliverables and chase payments professionally." },
-          ].map((item) => (
-            <div key={item.role} className="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center">
-              <div className="text-4xl mb-4">{item.emoji}</div>
-              <h3 className="text-white font-semibold mb-2">{item.role}</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">{item.desc}</p>
+          {audiences.map(({ icon: Icon, role, desc }) => (
+            <div key={role} className="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center">
+              <div className="w-11 h-11 mx-auto mb-4 bg-indigo-500/10 rounded-xl flex items-center justify-center">
+                <Icon size={22} className="text-indigo-400" />
+              </div>
+              <h3 className="text-white font-semibold mb-2">{role}</h3>
+              <p className="text-slate-400 text-sm leading-relaxed">{desc}</p>
             </div>
           ))}
         </div>
@@ -141,7 +170,7 @@ export default function HomePage() {
             <ul className="flex flex-col gap-3 mb-8">
               {["Up to 3 clients", "Up to 3 projects", "Basic invoice management", "Revenue dashboard"].map((f) => (
                 <li key={f} className="flex items-center gap-2 text-sm text-slate-300">
-                  <span className="text-green-400">✓</span> {f}
+                  <Check size={14} className="text-green-400 shrink-0" /> {f}
                 </li>
               ))}
             </ul>
@@ -168,7 +197,7 @@ export default function HomePage() {
                 "Early access to new features",
               ].map((f) => (
                 <li key={f} className="flex items-center gap-2 text-sm text-slate-300">
-                  <span className="text-green-400">✓</span> {f}
+                  <Check size={14} className="text-green-400 shrink-0" /> {f}
                 </li>
               ))}
             </ul>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "../../lib/supabase";
 import { getDashboardStats } from "../../lib/db";
 import RevenueChart from "../../components/RevenueChart";
-import { DollarSign, Users, FolderOpen, FileText } from "lucide-react";
+import { DollarSign, Users, FolderOpen, FileText, UserRound, Hand } from "lucide-react";
 
 type Stats = {
   activeClients: number;
@@ -119,11 +119,11 @@ export default function DashboardPage() {
     },
   ];
 
-  const activityIcons: Record<string, string> = {
-    client: "👤",
-    project: "📁",
-    invoice: "🧾",
-  };
+  const activityIcons = {
+    client: UserRound,
+    project: FolderOpen,
+    invoice: FileText,
+  } as const;
 
   function getGreeting() {
     const hour = new Date().getHours();
@@ -144,8 +144,11 @@ export default function DashboardPage() {
     <>
       {/* Header */}
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-white">
-          {getGreeting()}, {userName} 👋
+        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+          <span>
+            {getGreeting()}, {userName}
+          </span>
+          <Hand size={22} className="text-yellow-400" />
         </h2>
         <p className="text-slate-400 text-sm mt-1">
           Here&apos;s what&apos;s happening with your business today.
@@ -188,23 +191,29 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {recentActivity.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between py-2 border-b border-slate-800 last:border-0"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-lg">{activityIcons[item.type]}</span>
-                  <div>
-                    <p className="text-white text-sm font-medium">{item.title}</p>
-                    <p className="text-slate-400 text-xs capitalize">{item.subtitle}</p>
+            {recentActivity.map((item) => {
+              const ActivityIcon = activityIcons[item.type];
+
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between py-2 border-b border-slate-800 last:border-0"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center">
+                      <ActivityIcon size={14} className="text-slate-400" />
+                    </div>
+                    <div>
+                      <p className="text-white text-sm font-medium">{item.title}</p>
+                      <p className="text-slate-400 text-xs capitalize">{item.subtitle}</p>
+                    </div>
                   </div>
+                  <span className="text-slate-500 text-xs">
+                    {new Date(item.created_at).toLocaleDateString()}
+                  </span>
                 </div>
-                <span className="text-slate-500 text-xs">
-                  {new Date(item.created_at).toLocaleDateString()}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

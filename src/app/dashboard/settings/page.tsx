@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "../../../lib/supabase";
 import { getProfile, updateProfile } from "../../../lib/db";
+import { getEffectivePlan } from "../../../lib/plan";
 import type { Profile } from "../../../lib/supabase";
 
 export default function SettingsPage() {
@@ -94,6 +95,10 @@ export default function SettingsPage() {
     );
   }
 
+  const effectivePlan = profile
+    ? getEffectivePlan(profile.plan, profile.plan_expires_at)
+    : "free";
+
   return (
     <>
       <div className="mb-8">
@@ -152,15 +157,15 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-white text-sm font-medium">
-                  {profile?.plan === "pro" ? "Pro Plan" : "Free Plan"}
+                  {effectivePlan === "pro" ? "Pro Plan" : "Free Plan"}
                 </p>
                 <p className="text-slate-500 text-xs mt-0.5">
-                  {profile?.plan === "pro"
+                  {effectivePlan === "pro"
                     ? "You have access to all Pro features"
                     : "Upgrade to unlock all features"}
                 </p>
               </div>
-              {profile?.plan === "pro" ? (
+              {effectivePlan === "pro" ? (
                 <span className="bg-indigo-500/20 text-indigo-400 text-xs px-3 py-1.5 rounded-full font-medium">
                   Active
                 </span>

@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { PRO_PRICE_KOBO } from "../../../../lib/pricing";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   const cookieStore = await cookies();
 
   const supabase = createServerClient(
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
     },
     body: JSON.stringify({
       email: user.email,
-      amount: 400000,
+      amount: PRO_PRICE_KOBO,
       currency: "NGN",
       metadata: {
         userId: user.id,
