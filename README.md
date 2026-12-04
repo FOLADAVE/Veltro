@@ -23,7 +23,7 @@ Veltro is a business management dashboard built specifically for Nigerian freela
 - **Invoice Management** — create invoices, track paid and unpaid amounts in ₦
 - **Revenue Dashboard** — real stats pulled from your data — monthly revenue, active clients, projects in progress, pending invoices
 - **Live Revenue Chart** — area chart showing your monthly paid invoice revenue for the current year
-- **Stripe Billing** — real subscription payments with webhook to update plan in database
+- **Paystack Billing** — ₦4,000/month Pro plan with a 30-day expiry, verified on checkout return and by webhook
 - **Secure Authentication** — signup, login, logout with Supabase auth and protected routes
 - **Row Level Security** — every user sees only their own data
 - **Fully Responsive** — mobile-friendly with hamburger navigation
@@ -33,11 +33,11 @@ Veltro is a business management dashboard built specifically for Nigerian freela
 
 | Technology | Purpose |
 |------------|---------|
-| [Next.js 14](https://nextjs.org) | React framework with App Router |
+| [Next.js 16](https://nextjs.org) | React framework with App Router |
 | [TypeScript](https://www.typescriptlang.org) | Type safety |
 | [Tailwind CSS](https://tailwindcss.com) | Utility-first styling |
 | [Supabase](https://supabase.com) | Authentication, database & Row Level Security |
-| [Stripe](https://stripe.com) | Payment processing & subscriptions |
+| [Paystack](https://paystack.com) | Payment processing for Nigerian cards and transfers |
 | [Recharts](https://recharts.org) | Real-time data visualization |
 | [Lucide React](https://lucide.dev) | Icon library |
 | [Vercel](https://vercel.com) | Deployment & hosting |
@@ -51,8 +51,9 @@ veltro/
 │ │ │ ├── login/
 │ │ │ └── signup/
 │ │ ├── api/
-│ │ │ └── stripe/
+│ │ │ └── paystack/
 │ │ │ ├── checkout/
+│ │ │ ├── verify/
 │ │ │ └── webhook/
 │ │ ├── dashboard/
 │ │ │ ├── billing/
@@ -70,7 +71,12 @@ veltro/
 │ └── lib/
 │ ├── auth.ts
 │ ├── db.ts
+│ ├── paystack.ts
+│ ├── plan.ts
+│ ├── pricing.ts
 │ └── supabase.ts
+├── supabase/
+│ └── payments.sql
 
 
 ## 🔧 Getting Started
@@ -79,7 +85,7 @@ veltro/
 
 - Node.js 18+
 - A [Supabase](https://supabase.com) account
-- A [Stripe](https://stripe.com) account
+- A [Paystack](https://paystack.com) account
 
 ### Installation
 
@@ -99,17 +105,12 @@ npm install
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-STRIPE_SECRET_KEY=your_stripe_secret_key
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
-STRIPE_PRO_PRICE_ID=your_stripe_price_id
-STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
+NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY=your_paystack_public_key
+PAYSTACK_SECRET_KEY=your_paystack_secret_key
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-4. Set up your Supabase database by running the SQL in the Supabase SQL editor:
-```sql
--- See /supabase/schema.sql for full schema
-```
+4. Set up the payments table in the Supabase SQL editor by running the contents of `supabase/payments.sql`:
 
 5. Run the development server:
 ```bash
@@ -118,13 +119,14 @@ npm run dev
 
 6. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## 💳 Test Stripe Payments
+## 💳 Test Paystack Payments
 
-Use these test card details to try the checkout flow:
+Turn on **Test mode** in the Paystack dashboard and use these details to try the checkout flow:
 
-- **Card Number:** `4242 4242 4242 4242`
-- **Expiry:** Any future date
-- **CVC:** Any 3 digits
+- **Card Number:** `4084 0840 8408 4081`
+- **CVV:** `408`
+- **PIN:** `0000`
+- **OTP:** `123456`
 
 ## 🚢 Deployment
 
@@ -139,7 +141,7 @@ This project is deployed on [Vercel](https://vercel.com). To deploy your own ins
 
 **Folarin Obajenihi**
 - GitHub: [@FOLADAVE](https://github.com/FOLADAVE)
-- Portfolio: [your portfolio URL]
+- Live site: [veltro-plum.vercel.app](https://veltro-plum.vercel.app)
 
 ## 📄 License
 

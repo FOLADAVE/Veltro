@@ -184,8 +184,8 @@ export default function BillingPage() {
           <p className="text-slate-400 text-sm mb-6">Perfect for getting started</p>
           <ul className="flex flex-col gap-3 mb-6">
             {[
-              "Up to 3 clients",
-              "Up to 3 projects",
+              "Client management",
+              "Project tracking",
               "Basic invoice management",
               "Revenue dashboard",
             ].map((feature) => (

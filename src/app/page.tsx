@@ -13,6 +13,7 @@ import {
   Palette,
   PenLine,
 } from "lucide-react";
+import { PRO_PRICE_NAIRA } from "../lib/pricing";
 
 const features = [
   {
@@ -165,10 +166,10 @@ export default function HomePage() {
           {/* Free */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-8">
             <h3 className="text-white font-bold text-xl mb-1">Free</h3>
-            <p className="text-4xl font-bold text-white mb-1">$0<span className="text-slate-400 text-base font-normal">/month</span></p>
+            <p className="text-4xl font-bold text-white mb-1">₦0<span className="text-slate-400 text-base font-normal">/month</span></p>
             <p className="text-slate-400 text-sm mb-6">Perfect for getting started</p>
             <ul className="flex flex-col gap-3 mb-8">
-              {["Up to 3 clients", "Up to 3 projects", "Basic invoice management", "Revenue dashboard"].map((f) => (
+              {["Client management", "Project tracking", "Basic invoice management", "Revenue dashboard"].map((f) => (
                 <li key={f} className="flex items-center gap-2 text-sm text-slate-300">
                   <Check size={14} className="text-green-400 shrink-0" /> {f}
                 </li>
@@ -185,7 +186,7 @@ export default function HomePage() {
               Popular
             </span>
             <h3 className="text-white font-bold text-xl mb-1">Pro</h3>
-            <p className="text-4xl font-bold text-white mb-1">$29<span className="text-slate-400 text-base font-normal">/month</span></p>
+            <p className="text-4xl font-bold text-white mb-1">₦{PRO_PRICE_NAIRA.toLocaleString()}<span className="text-slate-400 text-base font-normal">/month</span></p>
             <p className="text-slate-400 text-sm mb-6">For serious freelancers & agencies</p>
             <ul className="flex flex-col gap-3 mb-8">
               {[
