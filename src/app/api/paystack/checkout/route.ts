@@ -47,7 +47,7 @@ export async function POST() {
         userId: user.id,
         plan: "pro",
       },
-      callback_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing?success=true`,
+      callback_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing`,
     }),
   });
 
