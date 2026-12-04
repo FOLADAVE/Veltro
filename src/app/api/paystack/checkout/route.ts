@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { randomUUID } from "crypto";
 import { PRO_PRICE_KOBO } from "../../../../lib/pricing";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,7 @@ export async function POST() {
       email: user.email,
       amount: PRO_PRICE_KOBO,
       currency: "NGN",
+      reference: `veltro-${randomUUID()}`,
       metadata: {
         userId: user.id,
         plan: "pro",

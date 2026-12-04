@@ -50,24 +50,39 @@ export default function BillingPage() {
 
     async function init() {
       const initial = await loadPlan();
+      const params = new URLSearchParams(window.location.search);
+      const reference = params.get("reference") ?? params.get("trxref");
       const justPaid =
-        new URLSearchParams(window.location.search).get("success") === "true";
+        Boolean(reference) || params.get("success") === "true";
 
       if (justPaid) {
         window.history.replaceState({}, "", "/dashboard/billing");
         setConfirming(true);
 
-        // The webhook can arrive a moment after the redirect, so check a few
-        // times. Keep polling while extending Pro, where the expiry date (not
-        // the plan) is what changes.
-        for (let i = 0; i < 5 && !cancelled; i++) {
-          await new Promise((resolve) => setTimeout(resolve, 2000));
+        // Verify directly with Paystack instead of waiting for the webhook.
+        // This works even when webhook delivery is delayed or misconfigured.
+        if (reference) {
+          try {
+            await fetch("/api/paystack/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ reference }),
+            });
+          } catch {
+            // Fall through to polling; the webhook may still apply it.
+          }
+        }
+
+        // Keep polling while extending Pro, where the expiry date (not the
+        // plan) is what changes.
+        for (let i = 0; i < 8 && !cancelled; i++) {
           const current = await loadPlan();
           const changed =
             current.plan !== initial.plan ||
             current.expiresAt !== initial.expiresAt;
 
           if (current.plan === "pro" && changed) break;
+          await new Promise((resolve) => setTimeout(resolve, 2000));
         }
 
         if (!cancelled) setConfirming(false);
