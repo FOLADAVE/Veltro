@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { signIn } from "@/app/actions/auth";
 
-export default function LoginPage({
+export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: { error?: string };
+  searchParams: Promise<{ error?: string }>;
 }) {
+  const { error } = await searchParams;
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950">
       <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-8">
         <h1 className="text-2xl font-bold text-white mb-1">Welcome back</h1>
         <p className="text-slate-400 text-sm mb-6">Log in to your Veltro account</p>
 
-        {searchParams.error && (
+        {error && (
           <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm rounded-lg px-4 py-3 mb-4">
-            {searchParams.error}
+            {error}
           </div>
         )}
 
@@ -30,7 +32,15 @@ export default function LoginPage({
             />
           </div>
           <div>
-            <label className="text-sm text-slate-400 mb-1 block">Password</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-sm text-slate-400">Password</label>
+              <Link
+                href="/forgot-password"
+                className="text-xs text-indigo-400 hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <input
               type="password"
               name="password"

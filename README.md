@@ -27,7 +27,7 @@ Veltro is a business management dashboard built specifically for Nigerian freela
 - **Secure Authentication** — signup, login, logout with Supabase auth and protected routes
 - **Row Level Security** — every user sees only their own data
 - **Fully Responsive** — mobile-friendly with hamburger navigation
-- **Settings** — update profile, business name and password
+- **Settings** — update profile, business name and password, reset a forgotten password, and delete your account
 
 ## 🛠 Tech Stack
 
@@ -48,13 +48,20 @@ veltro/
 ├── src/
 │ ├── app/
 │ │ ├── (auth)/
+│ │ │ ├── forgot-password/
 │ │ │ ├── login/
+│ │ │ ├── reset-password/
 │ │ │ └── signup/
 │ │ ├── api/
+│ │ │ ├── account/
+│ │ │ │ └── delete/
 │ │ │ └── paystack/
 │ │ │ ├── checkout/
 │ │ │ ├── verify/
 │ │ │ └── webhook/
+│ │ ├── auth/
+│ │ │ ├── callback/
+│ │ │ └── recovery/
 │ │ ├── dashboard/
 │ │ │ ├── billing/
 │ │ │ ├── clients/
@@ -69,6 +76,7 @@ veltro/
 │ ├── components/
 │ │ └── RevenueChart.tsx
 │ └── lib/
+│ ├── auth-callback.ts
 │ ├── auth.ts
 │ ├── db.ts
 │ ├── paystack.ts
@@ -76,7 +84,9 @@ veltro/
 │ ├── pricing.ts
 │ └── supabase.ts
 ├── supabase/
-│ └── payments.sql
+│ ├── invoices.sql
+│ ├── payments.sql
+│ └── protect-plan.sql
 
 
 ## 🔧 Getting Started
@@ -115,12 +125,23 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
    - `protect-plan.sql` — stops users from changing their own plan
    - `invoices.sql` — invoice numbers + payment timestamps
 
-5. Run the development server:
+5. In Supabase → Authentication → URL Configuration, add the auth callbacks to
+   **Redirect URLs**:
+   - `http://localhost:3000/auth/recovery`
+   - `https://veltro-plum.vercel.app/auth/recovery` (your production domain)
+   - `http://localhost:3000/auth/callback` and the production equivalent, if you
+     later turn on email confirmation
+
+6. Run the development server:
 ```bash
 npm run dev
 ```
 
-6. Open [http://localhost:3000](http://localhost:3000) in your browser.
+7. Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+> **Email delivery:** Supabase's built-in email service is rate-limited and
+> meant for testing. Configure custom SMTP under Authentication → Emails before
+> relying on password-reset emails in production.
 
 ## 💳 Test Paystack Payments
 

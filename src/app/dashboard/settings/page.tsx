@@ -5,12 +5,16 @@ import { createClient } from "../../../lib/supabase";
 import { getProfile, updateProfile } from "../../../lib/db";
 import { getEffectivePlan } from "../../../lib/plan";
 import type { Profile } from "../../../lib/supabase";
+import { AlertTriangle, Trash2, X } from "lucide-react";
 
 export default function SettingsPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState({
@@ -85,6 +89,32 @@ export default function SettingsPage() {
       setTimeout(() => setSuccess(""), 3000);
     }
     setSavingPassword(false);
+  }
+
+  async function handleDeleteAccount() {
+    if (deleteConfirm !== "DELETE") return;
+
+    setDeleting(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const response = await fetch("/api/account/delete", { method: "POST" });
+      const body = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(body.error || "Failed to delete your account.");
+      }
+
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      window.location.href = "/";
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to delete your account."
+      );
+      setDeleting(false);
+    }
   }
 
   if (loading) {
@@ -230,10 +260,78 @@ export default function SettingsPage() {
         <p className="text-slate-400 text-sm mb-4">
           Once you delete your account, there is no going back.
         </p>
-        <button className="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-medium py-2.5 px-6 rounded-xl text-sm transition-colors">
+        <button
+          type="button"
+          onClick={() => {
+            setDeleteConfirm("");
+            setShowDeleteModal(true);
+          }}
+          className="inline-flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-medium py-2.5 px-6 rounded-xl text-sm transition-colors"
+        >
+          <Trash2 size={16} />
           Delete Account
         </button>
       </div>
+
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="w-11 h-11 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
+                <AlertTriangle className="text-red-400" size={20} />
+              </div>
+              <button
+                type="button"
+                onClick={() => !deleting && setShowDeleteModal(false)}
+                className="text-slate-500 hover:text-white transition-colors"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <h3 className="text-white font-semibold mb-1">Delete your account?</h3>
+            <p className="text-slate-400 text-sm mb-4">
+              This permanently deletes your profile, clients, projects, invoices
+              and payments. It cannot be undone.
+            </p>
+
+            <label className="text-slate-400 text-xs mb-1 block">
+              Type <span className="text-red-400 font-semibold">DELETE</span> to
+              confirm
+            </label>
+            <input
+              type="text"
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              disabled={deleting}
+              placeholder="DELETE"
+              autoFocus
+              className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500 mb-5"
+            />
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleDeleteAccount}
+                disabled={deleteConfirm !== "DELETE" || deleting}
+                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white font-medium py-2.5 px-5 rounded-xl text-sm transition-colors"
+              >
+                <Trash2 size={16} />
+                {deleting ? "Deleting..." : "Delete forever"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(false)}
+                disabled={deleting}
+                className="text-slate-400 hover:text-white text-sm font-medium py-2.5 px-4 rounded-xl transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
