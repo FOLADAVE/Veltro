@@ -22,9 +22,11 @@ export async function middleware(request: NextRequest) {
     }
   );
 
+  // getUser() validates the token with Supabase Auth; getSession() only reads
+  // the cookie, which a client can forge.
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
+    data: { user },
+  } = await supabase.auth.getUser();
 
   const isAuthPage =
     request.nextUrl.pathname === "/login" ||
@@ -32,11 +34,11 @@ export async function middleware(request: NextRequest) {
 
   const isDashboard = request.nextUrl.pathname.startsWith("/dashboard");
 
-  if (!session && isDashboard) {
+  if (!user && isDashboard) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if (session && isAuthPage) {
+  if (user && isAuthPage) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
