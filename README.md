@@ -110,7 +110,10 @@ PAYSTACK_SECRET_KEY=your_paystack_secret_key
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-4. Set up the payments table in the Supabase SQL editor by running the contents of `supabase/payments.sql`:
+4. In the Supabase SQL editor, run the files in `supabase/`:
+   - `payments.sql` — payment references + idempotent Pro upgrades
+   - `protect-plan.sql` — stops users from changing their own plan
+   - `invoices.sql` — invoice numbers + payment timestamps
 
 5. Run the development server:
 ```bash

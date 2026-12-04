@@ -42,6 +42,8 @@ export type Invoice = {
   amount: number
   status: 'draft' | 'sent' | 'paid' | 'overdue'
   due_date: string | null
+  invoice_number: string | null
+  paid_at: string | null
   created_at: string
 }
 

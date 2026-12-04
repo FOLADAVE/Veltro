@@ -115,6 +115,17 @@ export async function deleteProject(projectId: string) {
 
 export async function getInvoices(userId: string): Promise<Invoice[]> {
   const supabase = createClient()
+  const today = new Date().toISOString().slice(0, 10)
+
+  // A "sent" invoice becomes overdue as soon as its due date has passed.
+  // RLS keeps this scoped to the signed-in user.
+  await supabase
+    .from('invoices')
+    .update({ status: 'overdue' })
+    .eq('user_id', userId)
+    .eq('status', 'sent')
+    .lt('due_date', today)
+
   const { data, error } = await supabase
     .from('invoices')
     .select('*')
@@ -124,7 +135,10 @@ export async function getInvoices(userId: string): Promise<Invoice[]> {
   return data
 }
 
-export async function createInvoice(userId: string, invoice: Omit<Invoice, 'id' | 'user_id' | 'created_at'>) {
+export async function createInvoice(
+  userId: string,
+  invoice: Omit<Invoice, 'id' | 'user_id' | 'created_at' | 'invoice_number' | 'paid_at'>
+) {
   const supabase = createClient()
   const { data, error } = await supabase
     .from('invoices')
@@ -166,7 +180,7 @@ export async function getDashboardStats(userId: string) {
     supabase.from('clients').select('id', { count: 'exact' }).eq('user_id', userId).eq('status', 'active'),
     supabase.from('projects').select('id', { count: 'exact' }).eq('user_id', userId).eq('status', 'in_progress'),
     supabase.from('invoices').select('id', { count: 'exact' }).eq('user_id', userId).in('status', ['sent', 'overdue']),
-    supabase.from('invoices').select('amount').eq('user_id', userId).eq('status', 'paid').gte('created_at', firstOfMonth),
+    supabase.from('invoices').select('amount').eq('user_id', userId).eq('status', 'paid').gte('paid_at', firstOfMonth),
   ])
 
   const monthlyRevenue = revenueRes.data?.reduce((sum, inv) => sum + inv.amount, 0) ?? 0

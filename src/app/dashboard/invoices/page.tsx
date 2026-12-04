@@ -109,7 +109,8 @@ export default function InvoicesPage() {
 
   const filtered = invoices.filter(i =>
     getClientName(i.client_id).toLowerCase().includes(search.toLowerCase()) ||
-    i.status.toLowerCase().includes(search.toLowerCase())
+    i.status.toLowerCase().includes(search.toLowerCase()) ||
+    (i.invoice_number ?? "").toLowerCase().includes(search.toLowerCase())
   );
 
   const totalPaid = invoices.filter(i => i.status === "paid").reduce((s, i) => s + i.amount, 0);
@@ -178,11 +179,11 @@ export default function InvoicesPage() {
                 </p>
               </td></tr>
             ) : (
-              filtered.map((invoice, index) => (
+              filtered.map((invoice) => (
                 <tr key={invoice.id} className="border-b border-slate-800 last:border-0 hover:bg-slate-800/50 transition-colors">
                   <td className="px-6 py-4">
                     <p className="text-white text-sm font-medium">
-                      INV-{String(index + 1).padStart(3, "0")}
+                      {invoice.invoice_number ?? "—"}
                     </p>
                     <p className="text-slate-500 text-xs">
                       {new Date(invoice.created_at).toLocaleDateString()}

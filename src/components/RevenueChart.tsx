@@ -36,11 +36,11 @@ export default function RevenueChart() {
 
       const { data: invoices } = await supabase
         .from("invoices")
-        .select("amount, created_at")
+        .select("amount, paid_at")
         .eq("user_id", user.id)
         .eq("status", "paid")
-        .gte("created_at", startOfYear)
-        .lte("created_at", endOfYear);
+        .gte("paid_at", startOfYear)
+        .lte("paid_at", endOfYear);
 
       // Build monthly revenue map
       const monthlyRevenue: Record<number, number> = {};
@@ -50,7 +50,8 @@ export default function RevenueChart() {
 
       if (invoices) {
         invoices.forEach((invoice) => {
-          const month = new Date(invoice.created_at).getMonth();
+          if (!invoice.paid_at) return;
+          const month = new Date(invoice.paid_at).getMonth();
           monthlyRevenue[month] += invoice.amount;
         });
       }
