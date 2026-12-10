@@ -23,7 +23,7 @@ Veltro is a business management dashboard built specifically for Nigerian freela
 - **Invoice Management** — create invoices, track paid and unpaid amounts in ₦
 - **Revenue Dashboard** — real stats pulled from your data — monthly revenue, active clients, projects in progress, pending invoices
 - **Live Revenue Chart** — area chart showing your monthly paid invoice revenue for the current year
-- **Paystack Billing** — ₦4,000/month Pro plan with a 30-day expiry, verified on checkout return and by webhook
+- **Paystack Billing** — ₦1,500/month Pro plan with a 30-day expiry, verified on checkout return and by webhook
 - **Secure Authentication** — signup, login, logout with Supabase auth and protected routes
 - **Row Level Security** — every user sees only their own data
 - **Fully Responsive** — mobile-friendly with hamburger navigation
