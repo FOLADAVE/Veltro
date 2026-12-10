@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { randomUUID } from "crypto";
@@ -6,7 +6,7 @@ import { PRO_PRICE_KOBO } from "../../../../lib/pricing";
 
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const cookieStore = await cookies();
 
   const supabase = createServerClient(
@@ -47,7 +47,10 @@ export async function POST() {
         userId: user.id,
         plan: "pro",
       },
-      callback_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/billing`,
+      // Use the origin the browser actually used. This keeps the callback on
+      // the production domain (and preview domains) without depending on an
+      // env var being configured correctly.
+      callback_url: `${request.nextUrl.origin}/dashboard/billing`,
     }),
   });
 
