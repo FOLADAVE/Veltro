@@ -5,6 +5,7 @@ import { createClient } from "../../../lib/supabase";
 import { getProfile, updateProfile } from "../../../lib/db";
 import { getEffectivePlan } from "../../../lib/plan";
 import type { Profile } from "../../../lib/supabase";
+import { Skeleton } from "../../../components/Skeletons";
 import { AlertTriangle, Trash2, X } from "lucide-react";
 
 export default function SettingsPage() {
@@ -119,8 +120,22 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div>
+        <Skeleton className="h-7 w-40 mb-2" />
+        <Skeleton className="h-4 w-64 mb-8" />
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-6"
+          >
+            <Skeleton className="h-4 w-28 mb-6" />
+            <div className="flex flex-col gap-4 max-w-md">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-32" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }

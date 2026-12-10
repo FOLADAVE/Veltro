@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { createClient } from "../../../lib/supabase";
 import { getProjects, createProject, updateProject, deleteProject, getClients } from "../../../lib/db";
 import type { Project, Client } from "../../../lib/supabase";
-import { Plus, Pencil, Trash2, X, Search } from "lucide-react";
+import { TableSkeleton, StatCardsSkeleton } from "../../../components/Skeletons";
+import { Plus, Pencil, Trash2, X, Search, FolderOpen } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-500/20 text-yellow-400",
@@ -29,6 +30,7 @@ export default function ProjectsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -58,6 +60,7 @@ export default function ProjectsPage() {
   function openAddModal() {
     setEditingProject(null);
     setForm({ title: "", description: "", client_id: "", status: "pending", budget: "", deadline: "" });
+    setFormError("");
     setShowModal(true);
   }
 
@@ -71,12 +74,14 @@ export default function ProjectsPage() {
       budget: project.budget?.toString() || "",
       deadline: project.deadline || "",
     });
+    setFormError("");
     setShowModal(true);
   }
 
   async function handleSave() {
     if (!form.title.trim()) return;
     setSaving(true);
+    setFormError("");
     const payload = {
       title: form.title,
       description: form.description || null,
@@ -85,13 +90,24 @@ export default function ProjectsPage() {
       budget: parseFloat(form.budget) || 0,
       deadline: form.deadline || null,
     };
-    if (editingProject) {
-      const { data } = await updateProject(editingProject.id, payload);
-      if (data) setProjects(prev => prev.map(p => p.id === data.id ? data : p));
-    } else {
-      const { data } = await createProject(userId, payload);
-      if (data) setProjects(prev => [data, ...prev]);
+    const { data, error } = editingProject
+      ? await updateProject(editingProject.id, payload)
+      : await createProject(userId, payload);
+
+    if (error) {
+      setFormError("Could not save this project. Please try again.");
+      setSaving(false);
+      return;
     }
+
+    if (data) {
+      setProjects(prev =>
+        editingProject
+          ? prev.map(p => (p.id === data.id ? data : p))
+          : [data, ...prev]
+      );
+    }
+
     setSaving(false);
     setShowModal(false);
     const fresh = await getProjects(userId);
@@ -138,14 +154,18 @@ export default function ProjectsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        {stats.map(s => (
-          <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <p className="text-slate-400 text-sm mb-1">{s.label}</p>
-            <p className="text-2xl font-bold text-white">{s.value}</p>
-          </div>
-        ))}
-      </div>
+      {loading ? (
+        <StatCardsSkeleton count={4} columns="md:grid-cols-4" />
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          {stats.map(s => (
+            <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+              <p className="text-slate-400 text-sm mb-1">{s.label}</p>
+              <p className="text-2xl font-bold text-white">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Search */}
       <div className="relative mb-4">
@@ -174,12 +194,31 @@ export default function ProjectsPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="text-center py-12 text-slate-500 text-sm">Loading...</td></tr>
+              <TableSkeleton rows={5} columns={6} hiddenColumns={[1, 3, 4]} />
             ) : filtered.length === 0 ? (
               <tr><td colSpan={6} className="text-center py-12">
-                <p className="text-slate-500 text-sm">
-                  {search ? "No projects match your search." : "No projects yet. Add your first project!"}
-                </p>
+                <div className="flex flex-col items-center">
+                  <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mb-3">
+                    <FolderOpen size={22} className="text-slate-500" />
+                  </div>
+                  <p className="text-slate-400 text-sm font-medium">
+                    {search ? "No projects match your search" : "No projects yet"}
+                  </p>
+                  <p className="text-slate-600 text-xs mt-1">
+                    {search
+                      ? "Try a different project title or client."
+                      : "Create your first project to start tracking work."}
+                  </p>
+                  {!search && (
+                    <button
+                      onClick={openAddModal}
+                      className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors mt-4"
+                    >
+                      <Plus size={14} />
+                      Add your first project
+                    </button>
+                  )}
+                </div>
               </td></tr>
             ) : (
               filtered.map(project => (
@@ -287,6 +326,11 @@ export default function ProjectsPage() {
                   className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500"
                 />
               </div>
+              {formError && (
+                <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                  {formError}
+                </p>
+              )}
             </div>
             <div className="flex gap-3 mt-6">
               <button onClick={() => setShowModal(false)}

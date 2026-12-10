@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "../../lib/supabase";
 import { getDashboardStats } from "../../lib/db";
 import RevenueChart from "../../components/RevenueChart";
-import { DollarSign, Users, FolderOpen, FileText, UserRound, Hand } from "lucide-react";
+import { DashboardSkeleton } from "../../components/Skeletons";
+import { DollarSign, Users, FolderOpen, FileText, UserRound, Hand, Building2, UserPlus } from "lucide-react";
 
 type Stats = {
   activeClients: number;
@@ -29,6 +31,7 @@ export default function DashboardPage() {
     monthlyRevenue: 0,
   });
   const [userName, setUserName] = useState("");
+  const [needsBusinessName, setNeedsBusinessName] = useState(false);
   const [loading, setLoading] = useState(true);
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
 
@@ -47,6 +50,7 @@ export default function DashboardPage() {
 
       if (profile) {
         setUserName(profile.business_name || profile.full_name || "there");
+        setNeedsBusinessName(!profile.business_name);
       }
 
       // Get stats
@@ -133,11 +137,7 @@ export default function DashboardPage() {
   }
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (
@@ -154,6 +154,31 @@ export default function DashboardPage() {
           Here&apos;s what&apos;s happening with your business today.
         </p>
       </div>
+
+      {/* Onboarding nudge */}
+      {needsBusinessName && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-indigo-500/10 border border-indigo-500/20 rounded-xl p-5 mb-6">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-lg bg-indigo-500/20 flex items-center justify-center shrink-0">
+              <Building2 size={17} className="text-indigo-400" />
+            </div>
+            <div>
+              <p className="text-white text-sm font-medium">
+                Add your business name
+              </p>
+              <p className="text-slate-400 text-xs mt-0.5">
+                It shows on your dashboard and makes the workspace feel like yours.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard/settings"
+            className="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors"
+          >
+            Add it
+          </Link>
+        </div>
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -183,11 +208,21 @@ export default function DashboardPage() {
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
         <h3 className="text-white font-semibold mb-4">Recent Activity</h3>
         {recentActivity.length === 0 ? (
-          <div className="text-center py-8">
-            <p className="text-slate-500 text-sm">No activity yet.</p>
-            <p className="text-slate-600 text-xs mt-1">
+          <div className="flex flex-col items-center text-center py-8">
+            <div className="w-11 h-11 rounded-xl bg-slate-800 flex items-center justify-center mb-3">
+              <UserPlus size={20} className="text-slate-500" />
+            </div>
+            <p className="text-slate-400 text-sm font-medium">No activity yet</p>
+            <p className="text-slate-600 text-xs mt-1 mb-4">
               Add your first client to get started.
             </p>
+            <Link
+              href="/dashboard/clients"
+              className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors"
+            >
+              <UserPlus size={14} />
+              Add a client
+            </Link>
           </div>
         ) : (
           <div className="flex flex-col gap-3">

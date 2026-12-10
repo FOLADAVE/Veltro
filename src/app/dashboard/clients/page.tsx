@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { createClient } from "../../../lib/supabase";
 import { getClients, createClient_, updateClient, deleteClient } from "../../../lib/db";
 import type { Client } from "../../../lib/supabase";
-import { Plus, Pencil, Trash2, X, Search } from "lucide-react";
+import { TableSkeleton, StatCardsSkeleton } from "../../../components/Skeletons";
+import { Plus, Pencil, Trash2, X, Search, Users } from "lucide-react";
 
 export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([]);
@@ -14,6 +15,7 @@ export default function ClientsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
   const [form, setForm] = useState({
     name: "", email: "", phone: "", company: "", status: "active" as "active" | "inactive",
   });
@@ -34,6 +36,7 @@ export default function ClientsPage() {
   function openAddModal() {
     setEditingClient(null);
     setForm({ name: "", email: "", phone: "", company: "", status: "active" });
+    setFormError("");
     setShowModal(true);
   }
 
@@ -46,32 +49,39 @@ export default function ClientsPage() {
       company: client.company || "",
       status: client.status,
     });
+    setFormError("");
     setShowModal(true);
   }
 
   async function handleSave() {
-  if (!form.name.trim()) return;
-  setSaving(true);
+    if (!form.name.trim()) return;
+    setSaving(true);
+    setFormError("");
 
-  console.log("User ID:", userId);
-  console.log("Form data:", form);
+    const { data, error } = editingClient
+      ? await updateClient(editingClient.id, form)
+      : await createClient_(userId, form);
 
-  if (editingClient) {
-    const { data, error } = await updateClient(editingClient.id, form);
-    console.log("Update result:", data, error);
-    if (data) setClients(prev => prev.map(c => c.id === data.id ? data : c));
-  } else {
-    const { data, error } = await createClient_(userId, form);
-    console.log("Insert result:", data, error);
-    if (data) setClients(prev => [data, ...prev]);
+    if (error) {
+      setFormError("Could not save this client. Please try again.");
+      setSaving(false);
+      return;
+    }
+
+    if (data) {
+      setClients(prev =>
+        editingClient
+          ? prev.map(c => (c.id === data.id ? data : c))
+          : [data, ...prev]
+      );
+    }
+
+    setSaving(false);
+    setShowModal(false);
+
+    const fresh = await getClients(userId);
+    setClients(fresh);
   }
-
-  setSaving(false);
-  setShowModal(false);
-
-  const fresh = await getClients(userId);
-  setClients(fresh);
-}
 
   async function handleDelete(clientId: string) {
     if (!confirm("Delete this client? This cannot be undone.")) return;
@@ -102,18 +112,22 @@ export default function ClientsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
-        {[
-          { label: "Total Clients", value: clients.length },
-          { label: "Active", value: clients.filter(c => c.status === "active").length },
-          { label: "Inactive", value: clients.filter(c => c.status === "inactive").length },
-        ].map(s => (
-          <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <p className="text-slate-400 text-sm mb-1">{s.label}</p>
-            <p className="text-2xl font-bold text-white">{s.value}</p>
-          </div>
-        ))}
-      </div>
+      {loading ? (
+        <StatCardsSkeleton count={3} columns="md:grid-cols-3" />
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+          {[
+            { label: "Total Clients", value: clients.length },
+            { label: "Active", value: clients.filter(c => c.status === "active").length },
+            { label: "Inactive", value: clients.filter(c => c.status === "inactive").length },
+          ].map(s => (
+            <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+              <p className="text-slate-400 text-sm mb-1">{s.label}</p>
+              <p className="text-2xl font-bold text-white">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Search */}
       <div className="relative mb-4">
@@ -141,17 +155,32 @@ export default function ClientsPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={5} className="text-center py-12 text-slate-500 text-sm">
-                  Loading...
-                </td>
-              </tr>
+              <TableSkeleton rows={5} columns={5} hiddenColumns={[1, 2]} />
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="text-center py-12">
-                  <p className="text-slate-500 text-sm">
-                    {search ? "No clients match your search." : "No clients yet. Add your first client!"}
-                  </p>
+                  <div className="flex flex-col items-center">
+                    <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mb-3">
+                      <Users size={22} className="text-slate-500" />
+                    </div>
+                    <p className="text-slate-400 text-sm font-medium">
+                      {search ? "No clients match your search" : "No clients yet"}
+                    </p>
+                    <p className="text-slate-600 text-xs mt-1">
+                      {search
+                        ? "Try a different name, company or email."
+                        : "Add your first client to start tracking work."}
+                    </p>
+                    {!search && (
+                      <button
+                        onClick={openAddModal}
+                        className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors mt-4"
+                      >
+                        <Plus size={14} />
+                        Add your first client
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ) : (
@@ -240,6 +269,11 @@ export default function ClientsPage() {
                   <option value="inactive">Inactive</option>
                 </select>
               </div>
+              {formError && (
+                <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                  {formError}
+                </p>
+              )}
             </div>
             <div className="flex gap-3 mt-6">
               <button

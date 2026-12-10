@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/actions/auth";
 import { Menu, X, LayoutDashboard, Users, FolderOpen, FileText, CreditCard, Settings, LogOut } from "lucide-react";
@@ -21,6 +22,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const pathname = usePathname();
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex">
@@ -52,17 +54,32 @@ export default function DashboardLayout({
         </div>
 
         <nav className="flex flex-col gap-1">
-          {navItems.map(({ label, href, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              onClick={() => setSidebarOpen(false)}
-              className="flex items-center gap-3 text-sm px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-            >
-              <Icon size={16} />
-              {label}
-            </Link>
-          ))}
+          {navItems.map(({ label, href, icon: Icon }) => {
+            const isActive =
+              href === "/dashboard"
+                ? pathname === "/dashboard"
+                : pathname.startsWith(href);
+
+            return (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setSidebarOpen(false)}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center gap-3 text-sm px-3 py-2 rounded-lg transition-colors ${
+                  isActive
+                    ? "bg-indigo-500/10 text-white font-medium"
+                    : "text-slate-400 hover:text-white hover:bg-slate-800"
+                }`}
+              >
+                <Icon
+                  size={16}
+                  className={isActive ? "text-indigo-400" : undefined}
+                />
+                {label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="mt-auto">

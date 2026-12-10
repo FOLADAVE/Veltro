@@ -14,17 +14,17 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Veltro — Business Analytics, Simplified",
+    default: "Veltro — Business management for freelancers",
     template: "%s | Veltro",
   },
-  description: "Veltro is a modern SaaS dashboard for tracking revenue, users, and business growth in one place.",
-  keywords: ["analytics", "dashboard", "SaaS", "business", "revenue", "Next.js", "Supabase"],
+  description: "Veltro helps Nigerian freelancers and creative agencies manage clients, projects, invoices, and revenue in one clean dashboard.",
+  keywords: ["freelance business management", "client management", "invoicing", "project tracking", "freelancers", "creative agencies", "Nigeria", "Veltro"],
   authors: [{ name: "Folarin Obajenihi", url: "https://github.com/FOLADAVE" }],
   creator: "Folarin Dave",
   metadataBase: new URL("https://veltro-plum.vercel.app"),
   openGraph: {
-    title: "Veltro — Business Analytics, Simplified",
-    description: "Track your revenue, users, and business growth in one clean dashboard.",
+    title: "Veltro — Business management for freelancers",
+    description: "Manage clients, projects, invoices, and revenue in one clean dashboard.",
     url: "https://veltro-plum.vercel.app",
     siteName: "Veltro",
     type: "website",
@@ -32,8 +32,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Veltro — Business Analytics, Simplified",
-    description: "Track your revenue, users, and business growth in one clean dashboard.",
+    title: "Veltro — Business management for freelancers",
+    description: "Manage clients, projects, invoices, and revenue in one clean dashboard.",
     creator: "@FOLADAVE",
   },
   robots: {

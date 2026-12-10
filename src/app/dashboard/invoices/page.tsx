@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { createClient } from "../../../lib/supabase";
 import { getInvoices, createInvoice, updateInvoice, deleteInvoice, getClients, getProjects } from "../../../lib/db";
 import type { Invoice, Client, Project } from "../../../lib/supabase";
-import { Plus, Pencil, Trash2, X, Search } from "lucide-react";
+import { TableSkeleton, StatCardsSkeleton } from "../../../components/Skeletons";
+import { Plus, Pencil, Trash2, X, Search, FileText } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   draft: "bg-slate-700 text-slate-400",
@@ -23,6 +24,7 @@ export default function InvoicesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
   const [form, setForm] = useState({
     client_id: "",
     project_id: "",
@@ -53,6 +55,7 @@ export default function InvoicesPage() {
   function openAddModal() {
     setEditingInvoice(null);
     setForm({ client_id: "", project_id: "", amount: "", status: "draft", due_date: "" });
+    setFormError("");
     setShowModal(true);
   }
 
@@ -65,12 +68,14 @@ export default function InvoicesPage() {
       status: invoice.status,
       due_date: invoice.due_date || "",
     });
+    setFormError("");
     setShowModal(true);
   }
 
   async function handleSave() {
     if (!form.amount || parseFloat(form.amount) <= 0) return;
     setSaving(true);
+    setFormError("");
     const payload = {
       client_id: form.client_id || null,
       project_id: form.project_id || null,
@@ -78,13 +83,24 @@ export default function InvoicesPage() {
       status: form.status,
       due_date: form.due_date || null,
     };
-    if (editingInvoice) {
-      const { data } = await updateInvoice(editingInvoice.id, payload);
-      if (data) setInvoices(prev => prev.map(i => i.id === data.id ? data : i));
-    } else {
-      const { data } = await createInvoice(userId, payload);
-      if (data) setInvoices(prev => [data, ...prev]);
+    const { data, error } = editingInvoice
+      ? await updateInvoice(editingInvoice.id, payload)
+      : await createInvoice(userId, payload);
+
+    if (error) {
+      setFormError("Could not save this invoice. Please try again.");
+      setSaving(false);
+      return;
     }
+
+    if (data) {
+      setInvoices(prev =>
+        editingInvoice
+          ? prev.map(i => (i.id === data.id ? data : i))
+          : [data, ...prev]
+      );
+    }
+
     setSaving(false);
     setShowModal(false);
     const fresh = await getInvoices(userId);
@@ -132,19 +148,23 @@ export default function InvoicesPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        {[
-          { label: "Total Invoices", value: invoices.length.toString() },
-          { label: "Total Paid", value: `₦${totalPaid.toLocaleString()}`, color: "text-green-400" },
-          { label: "Pending", value: `₦${totalPending.toLocaleString()}`, color: "text-blue-400" },
-          { label: "Overdue", value: `₦${totalOverdue.toLocaleString()}`, color: "text-red-400" },
-        ].map(s => (
-          <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <p className="text-slate-400 text-sm mb-1">{s.label}</p>
-            <p className={`text-2xl font-bold ${s.color || "text-white"}`}>{s.value}</p>
-          </div>
-        ))}
-      </div>
+      {loading ? (
+        <StatCardsSkeleton count={4} columns="md:grid-cols-4" />
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          {[
+            { label: "Total Invoices", value: invoices.length.toString() },
+            { label: "Total Paid", value: `₦${totalPaid.toLocaleString()}`, color: "text-green-400" },
+            { label: "Pending", value: `₦${totalPending.toLocaleString()}`, color: "text-blue-400" },
+            { label: "Overdue", value: `₦${totalOverdue.toLocaleString()}`, color: "text-red-400" },
+          ].map(s => (
+            <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+              <p className="text-slate-400 text-sm mb-1">{s.label}</p>
+              <p className={`text-2xl font-bold ${s.color || "text-white"}`}>{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Search */}
       <div className="relative mb-4">
@@ -171,12 +191,31 @@ export default function InvoicesPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={7} className="text-center py-12 text-slate-500 text-sm">Loading...</td></tr>
+              <TableSkeleton rows={5} columns={7} hiddenColumns={[1, 2, 5]} />
             ) : filtered.length === 0 ? (
               <tr><td colSpan={7} className="text-center py-12">
-                <p className="text-slate-500 text-sm">
-                  {search ? "No invoices match your search." : "No invoices yet. Create your first invoice!"}
-                </p>
+                <div className="flex flex-col items-center">
+                  <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mb-3">
+                    <FileText size={22} className="text-slate-500" />
+                  </div>
+                  <p className="text-slate-400 text-sm font-medium">
+                    {search ? "No invoices match your search" : "No invoices yet"}
+                  </p>
+                  <p className="text-slate-600 text-xs mt-1">
+                    {search
+                      ? "Try a different number, client or status."
+                      : "Create your first invoice and start getting paid."}
+                  </p>
+                  {!search && (
+                    <button
+                      onClick={openAddModal}
+                      className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors mt-4"
+                    >
+                      <Plus size={14} />
+                      Create your first invoice
+                    </button>
+                  )}
+                </div>
               </td></tr>
             ) : (
               filtered.map((invoice) => (
@@ -282,6 +321,11 @@ export default function InvoicesPage() {
                   className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500"
                 />
               </div>
+              {formError && (
+                <p className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+                  {formError}
+                </p>
+              )}
             </div>
             <div className="flex gap-3 mt-6">
               <button onClick={() => setShowModal(false)}
