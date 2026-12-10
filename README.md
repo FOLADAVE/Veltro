@@ -73,8 +73,10 @@ veltro/
 │ │ ├── actions/
 │ │ │ └── auth.ts
 │ │ └── page.tsx
+│ ├── proxy.ts
 │ ├── components/
-│ │ └── RevenueChart.tsx
+│ │ ├── RevenueChart.tsx
+│ │ └── Skeletons.tsx
 │ └── lib/
 │ ├── auth-callback.ts
 │ ├── auth.ts
@@ -84,6 +86,7 @@ veltro/
 │ ├── pricing.ts
 │ └── supabase.ts
 ├── supabase/
+│ ├── schema.sql
 │ ├── invoices.sql
 │ ├── payments.sql
 │ └── protect-plan.sql
@@ -120,10 +123,14 @@ PAYSTACK_SECRET_KEY=your_paystack_secret_key
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 ```
 
-4. In the Supabase SQL editor, run the files in `supabase/`:
-   - `payments.sql` — payment references + idempotent Pro upgrades
-   - `protect-plan.sql` — stops users from changing their own plan
-   - `invoices.sql` — invoice numbers + payment timestamps
+4. In the Supabase SQL editor, set up the database:
+   - **Fresh project:** run `schema.sql` once. It creates every table, index,
+     policy, trigger, and function from scratch.
+   - **Existing project:** do **not** run `schema.sql`. Run the incremental
+     files instead:
+     - `payments.sql` — payment references + idempotent Pro upgrades
+     - `protect-plan.sql` — stops users from changing their own plan
+     - `invoices.sql` — invoice numbers + payment timestamps
 
 5. In Supabase → Authentication → URL Configuration, add the auth callbacks to
    **Redirect URLs**:
