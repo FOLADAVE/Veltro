@@ -8,7 +8,7 @@ Veltro is a business management dashboard built specifically for Nigerian freela
 
 ## 🚀 Live Demo
 
-[https://veltro-plum.vercel.app](https://veltro-plum.vercel.app)
+[https://www.getveltro.com.ng](https://www.getveltro.com.ng)
 
 ## 🎯 Who is it for?
 
@@ -135,7 +135,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 5. In Supabase → Authentication → URL Configuration, add the auth callbacks to
    **Redirect URLs**:
    - `http://localhost:3000/auth/recovery`
-   - `https://veltro-plum.vercel.app/auth/recovery` (your production domain)
+   - `https://www.getveltro.com.ng/auth/recovery` (production)
    - `http://localhost:3000/auth/callback` and the production equivalent, if you
      later turn on email confirmation
 
@@ -172,7 +172,7 @@ This project is deployed on [Vercel](https://vercel.com). To deploy your own ins
 
 **Folarin Obajenihi**
 - GitHub: [@FOLADAVE](https://github.com/FOLADAVE)
-- Live site: [veltro-plum.vercel.app](https://veltro-plum.vercel.app)
+- Live site: [getveltro.com.ng](https://www.getveltro.com.ng)
 
 ## 📄 License
 

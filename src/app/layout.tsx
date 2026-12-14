@@ -21,11 +21,11 @@ export const metadata: Metadata = {
   keywords: ["freelance business management", "client management", "invoicing", "project tracking", "freelancers", "creative agencies", "Nigeria", "Veltro"],
   authors: [{ name: "Folarin Obajenihi", url: "https://github.com/FOLADAVE" }],
   creator: "Folarin Dave",
-  metadataBase: new URL("https://veltro-plum.vercel.app"),
+  metadataBase: new URL("https://www.getveltro.com.ng"),
   openGraph: {
     title: "Veltro — Business management for freelancers",
     description: "Manage clients, projects, invoices, and revenue in one clean dashboard.",
-    url: "https://veltro-plum.vercel.app",
+    url: "https://www.getveltro.com.ng",
     siteName: "Veltro",
     type: "website",
     locale: "en_US",
