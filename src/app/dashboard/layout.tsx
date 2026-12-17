@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/actions/auth";
+import InstallAppButton from "../../components/InstallAppButton";
 import { Menu, X, LayoutDashboard, Users, FolderOpen, FileText, CreditCard, Settings, LogOut } from "lucide-react";
 
 const navItems = [
@@ -82,7 +83,8 @@ export default function DashboardLayout({
           })}
         </nav>
 
-        <div className="mt-auto">
+        <div className="mt-auto flex flex-col gap-3">
+          <InstallAppButton compact className="px-1" />
           <form action={signOut}>
             <button
               type="submit"

@@ -14,6 +14,7 @@ import {
   PenLine,
 } from "lucide-react";
 import { PRO_PRICE_NAIRA } from "../lib/pricing";
+import InstallAppButton from "../components/InstallAppButton";
 
 const features = [
   {
@@ -71,9 +72,10 @@ export default function HomePage() {
     <div className="min-h-screen bg-slate-950 text-white">
 
       {/* Navbar */}
-      <nav className="border-b border-slate-800 px-6 py-4 flex items-center justify-between max-w-6xl mx-auto">
+      <nav className="border-b border-slate-800 px-6 py-4 flex items-center justify-between max-w-6xl mx-auto gap-4">
         <Image src="/veltro.png" alt="Veltro" width={50} height={50} />
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <InstallAppButton className="hidden sm:block" compact />
           <Link href="/login" className="text-sm text-slate-400 hover:text-white transition-colors">
             Log in
           </Link>
@@ -103,6 +105,7 @@ export default function HomePage() {
           <Link href="/login" className="border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white font-medium px-8 py-3 rounded-lg transition-colors text-sm">
             Log in
           </Link>
+          <InstallAppButton />
         </div>
       </section>
 
