@@ -1,5 +1,9 @@
 import { createClient } from './supabase'
-import type { Client, Project, Invoice, Profile } from './supabase'
+import type { Client, Project, Invoice, InvoicePayment, Profile } from './supabase'
+
+export function toDateString(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
 
 // ==================== PROFILE ====================
 
@@ -168,27 +172,77 @@ export async function deleteInvoice(invoiceId: string) {
   return { error }
 }
 
+// ==================== INVOICE PAYMENTS ====================
+
+export async function getInvoicePayments(userId: string): Promise<InvoicePayment[]> {
+  const supabase = createClient()
+  const { data, error } = await supabase
+    .from('invoice_payments')
+    .select('*')
+    .eq('user_id', userId)
+    .order('paid_on', { ascending: false })
+    .order('created_at', { ascending: false })
+  if (error) return []
+  return data
+}
+
+export async function createInvoicePayment(
+  userId: string,
+  payment: Omit<InvoicePayment, 'id' | 'user_id' | 'created_at'>
+) {
+  const supabase = createClient()
+  const { data, error } = await supabase
+    .from('invoice_payments')
+    .insert({ ...payment, user_id: userId })
+    .select()
+    .single()
+  return { data, error }
+}
+
+export async function deleteInvoicePayment(paymentId: string) {
+  const supabase = createClient()
+  const { error } = await supabase
+    .from('invoice_payments')
+    .delete()
+    .eq('id', paymentId)
+  return { error }
+}
+
 // ==================== DASHBOARD STATS ====================
 
 export async function getDashboardStats(userId: string) {
   const supabase = createClient()
 
   const now = new Date()
-  const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
+  const firstOfMonth = toDateString(new Date(now.getFullYear(), now.getMonth(), 1))
+  const today = toDateString(now)
 
-  const [clientsRes, projectsRes, invoicesRes, revenueRes] = await Promise.all([
+  const [clientsRes, projectsRes, invoicesRes, paymentsRes] = await Promise.all([
     supabase.from('clients').select('id', { count: 'exact' }).eq('user_id', userId).eq('status', 'active'),
     supabase.from('projects').select('id', { count: 'exact' }).eq('user_id', userId).eq('status', 'in_progress'),
-    supabase.from('invoices').select('id', { count: 'exact' }).eq('user_id', userId).in('status', ['sent', 'overdue']),
-    supabase.from('invoices').select('amount').eq('user_id', userId).eq('status', 'paid').gte('paid_at', firstOfMonth),
+    supabase.from('invoices').select('id, amount, status').eq('user_id', userId).in('status', ['sent', 'overdue', 'paid']),
+    supabase.from('invoice_payments').select('invoice_id, amount, paid_on').eq('user_id', userId),
   ])
 
-  const monthlyRevenue = revenueRes.data?.reduce((sum, inv) => sum + inv.amount, 0) ?? 0
+  const paidByInvoice: Record<string, number> = {}
+  let monthlyRevenue = 0
+
+  for (const payment of paymentsRes.data ?? []) {
+    paidByInvoice[payment.invoice_id] = (paidByInvoice[payment.invoice_id] ?? 0) + payment.amount
+    if (payment.paid_on >= firstOfMonth && payment.paid_on <= today) {
+      monthlyRevenue += payment.amount
+    }
+  }
+
+  // Pending invoices are those with a balance still owed (including partial payments).
+  const pendingInvoices = (invoicesRes.data ?? []).filter(
+    (inv) => inv.status !== 'paid' && inv.amount - (paidByInvoice[inv.id] ?? 0) > 0
+  ).length
 
   return {
     activeClients: clientsRes.count ?? 0,
     projectsInProgress: projectsRes.count ?? 0,
-    pendingInvoices: invoicesRes.count ?? 0,
+    pendingInvoices,
     monthlyRevenue,
   }
 }

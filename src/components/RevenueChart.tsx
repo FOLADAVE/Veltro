@@ -34,25 +34,26 @@ export default function RevenueChart() {
       const startOfYear = `${currentYear}-01-01`;
       const endOfYear = `${currentYear}-12-31`;
 
-      const { data: invoices } = await supabase
-        .from("invoices")
-        .select("amount, paid_at")
+      const { data: payments } = await supabase
+        .from("invoice_payments")
+        .select("amount, paid_on")
         .eq("user_id", user.id)
-        .eq("status", "paid")
-        .gte("paid_at", startOfYear)
-        .lte("paid_at", endOfYear);
+        .gte("paid_on", startOfYear)
+        .lte("paid_on", endOfYear);
 
-      // Build monthly revenue map
+      // Build monthly revenue map from actual payment dates
       const monthlyRevenue: Record<number, number> = {};
       for (let i = 0; i < 12; i++) {
         monthlyRevenue[i] = 0;
       }
 
-      if (invoices) {
-        invoices.forEach((invoice) => {
-          if (!invoice.paid_at) return;
-          const month = new Date(invoice.paid_at).getMonth();
-          monthlyRevenue[month] += invoice.amount;
+      if (payments) {
+        payments.forEach((payment) => {
+          if (!payment.paid_on) return;
+          const month = Number(payment.paid_on.slice(5, 7)) - 1;
+          if (month >= 0 && month < 12) {
+            monthlyRevenue[month] += payment.amount;
+          }
         });
       }
 
@@ -83,7 +84,7 @@ export default function RevenueChart() {
       <div className="flex flex-col items-center justify-center h-55 text-center">
         <p className="text-slate-500 text-sm">No revenue data yet.</p>
         <p className="text-slate-600 text-xs mt-1">
-          Mark an invoice as paid to see your revenue chart.
+          Record a payment on an invoice to see your revenue chart.
         </p>
       </div>
     );

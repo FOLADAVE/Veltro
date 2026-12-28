@@ -20,9 +20,9 @@ Veltro is a business management dashboard built specifically for Nigerian freela
 
 - **Client Management** — add, edit, delete and search all your clients
 - **Project Tracking** — track projects linked to clients with status, budget and deadlines
-- **Invoice Management** — create invoices, track paid and unpaid amounts in ₦
+- **Invoice Management** — create invoices and record full or part payments (50%, 60%, instalments) with date, method, note and payment history
 - **Revenue Dashboard** — real stats pulled from your data — monthly revenue, active clients, projects in progress, pending invoices
-- **Live Revenue Chart** — area chart showing your monthly paid invoice revenue for the current year
+- **Live Revenue Chart** — area chart showing revenue by the date each payment was received
 - **Paystack Billing** — ₦1,500/month Pro plan with a 30-day expiry, verified on checkout return and by webhook
 - **Secure Authentication** — signup, login, logout with Supabase auth and protected routes
 - **Row Level Security** — every user sees only their own data
@@ -88,6 +88,7 @@ veltro/
 ├── supabase/
 │ ├── schema.sql
 │ ├── invoices.sql
+│ ├── invoice_payments.sql
 │ ├── payments.sql
 │ └── protect-plan.sql
 
@@ -131,6 +132,8 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
      - `payments.sql` — payment references + idempotent Pro upgrades
      - `protect-plan.sql` — stops users from changing their own plan
      - `invoices.sql` — invoice numbers + payment timestamps
+     - `invoice_payments.sql` — per-invoice payments (part payments), balance
+       sync and backfill of already-paid invoices
 
 5. In Supabase → Authentication → URL Configuration, add the auth callbacks to
    **Redirect URLs**:

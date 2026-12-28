@@ -47,11 +47,23 @@ export type Invoice = {
   created_at: string
 }
 
+export type InvoicePayment = {
+  id: string
+  user_id: string
+  invoice_id: string
+  amount: number
+  paid_on: string
+  method: 'transfer' | 'cash' | 'paystack' | 'other'
+  note: string | null
+  created_at: string
+}
+
 export type Database = {
   profiles: Profile
   clients: Client
   projects: Project
   invoices: Invoice
+  invoice_payments: InvoicePayment
 }
 
 export function createClient() {
