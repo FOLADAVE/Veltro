@@ -11,6 +11,14 @@
 revoke update on public.profiles from public;
 revoke update on public.profiles from anon, authenticated;
 
-grant update (full_name, business_name, avatar_url) on public.profiles to authenticated;
+grant update (
+  full_name,
+  business_name,
+  avatar_url,
+  logo_data_url,
+  bank_name,
+  bank_account_number,
+  bank_account_name
+) on public.profiles to authenticated;
 
 grant update on public.profiles to service_role;

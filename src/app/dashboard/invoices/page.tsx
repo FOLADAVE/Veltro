@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "../../../lib/supabase";
 import {
   getInvoices,
@@ -9,14 +10,18 @@ import {
   deleteInvoice,
   getClients,
   getProjects,
+  getProfile,
+  getInvoiceLineItems,
+  saveInvoiceLineItems,
   getInvoicePayments,
   createInvoicePayment,
   deleteInvoicePayment,
   toDateString,
 } from "../../../lib/db";
-import type { Invoice, InvoicePayment, Client, Project } from "../../../lib/supabase";
+import { FREE_LIMITS, friendlyPlanError, getEffectivePlan } from "../../../lib/plan";
+import type { Invoice, InvoiceLineItem, InvoicePayment, Client, Project } from "../../../lib/supabase";
 import { TableSkeleton, StatCardsSkeleton } from "../../../components/Skeletons";
-import { Plus, Pencil, Trash2, X, Search, FileText, Banknote, History } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Search, FileText, Banknote, History, Download, FileSpreadsheet, Lock } from "lucide-react";
 
 const statusColors: Record<string, string> = {
   draft: "bg-slate-700 text-slate-400",
@@ -47,18 +52,32 @@ type PaymentForm = {
   note: string;
 };
 
+type LineItemForm = {
+  description: string;
+  quantity: string;
+  unit_price: string;
+};
+
+function blankLineItem(): LineItemForm {
+  return { description: "", quantity: "1", unit_price: "" };
+}
+
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [payments, setPayments] = useState<InvoicePayment[]>([]);
+  const [allLineItems, setAllLineItems] = useState<InvoiceLineItem[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState("");
+  const [isPro, setIsPro] = useState(false);
   const [search, setSearch] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [useLineItems, setUseLineItems] = useState(true);
+  const [lineItems, setLineItems] = useState<LineItemForm[]>([blankLineItem()]);
   const [form, setForm] = useState({
     client_id: "",
     project_id: "",
@@ -80,9 +99,14 @@ export default function InvoicesPage() {
   const [historyInvoice, setHistoryInvoice] = useState<Invoice | null>(null);
 
   async function refreshInvoicesAndPayments(uid: string) {
-    const [invData, payData] = await Promise.all([getInvoices(uid), getInvoicePayments(uid)]);
+    const [invData, payData, itemsData] = await Promise.all([
+      getInvoices(uid),
+      getInvoicePayments(uid),
+      getInvoiceLineItems(uid),
+    ]);
     setInvoices(invData);
     setPayments(payData);
+    setAllLineItems(itemsData);
   }
 
   useEffect(() => {
@@ -91,16 +115,20 @@ export default function InvoicesPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       setUserId(user.id);
-      const [invoicesData, paymentsData, clientsData, projectsData] = await Promise.all([
+      const [invoicesData, paymentsData, itemsData, clientsData, projectsData, profile] = await Promise.all([
         getInvoices(user.id),
         getInvoicePayments(user.id),
+        getInvoiceLineItems(user.id),
         getClients(user.id),
         getProjects(user.id),
+        getProfile(user.id),
       ]);
       setInvoices(invoicesData);
       setPayments(paymentsData);
+      setAllLineItems(itemsData);
       setClients(clientsData);
       setProjects(projectsData);
+      setIsPro(Boolean(profile && getEffectivePlan(profile.plan, profile.plan_expires_at) === "pro"));
       setLoading(false);
     }
     load();
@@ -109,6 +137,8 @@ export default function InvoicesPage() {
   function openAddModal() {
     setEditingInvoice(null);
     setForm({ client_id: "", project_id: "", amount: "", status: "draft", due_date: "" });
+    setUseLineItems(true);
+    setLineItems([blankLineItem()]);
     setFormError("");
     setShowModal(true);
   }
@@ -122,13 +152,54 @@ export default function InvoicesPage() {
       status: invoice.status,
       due_date: invoice.due_date || "",
     });
+    const existing = allLineItems
+      .filter((i) => i.invoice_id === invoice.id)
+      .sort((a, b) => a.position - b.position);
+    if (existing.length > 0) {
+      setUseLineItems(true);
+      setLineItems(existing.map((i) => ({
+        description: i.description,
+        quantity: String(i.quantity),
+        unit_price: String(i.unit_price),
+      })));
+    } else {
+      setUseLineItems(false);
+      setLineItems([blankLineItem()]);
+    }
     setFormError("");
     setShowModal(true);
   }
 
+  const computedTotal = lineItems.reduce(
+    (sum, item) => sum + (parseFloat(item.quantity) || 0) * (parseFloat(item.unit_price) || 0),
+    0
+  );
+
   async function handleSave() {
-    if (!form.amount || parseFloat(form.amount) <= 0) return;
-    const amount = parseFloat(form.amount);
+    let amount: number;
+    let parsedItems: { description: string; quantity: number; unit_price: number }[] = [];
+
+    if (useLineItems) {
+      parsedItems = lineItems.map((item) => ({
+        description: item.description.trim(),
+        quantity: parseFloat(item.quantity),
+        unit_price: parseFloat(item.unit_price),
+      }));
+      if (
+        parsedItems.length === 0 ||
+        parsedItems.some(
+          (i) => !i.description || !(i.quantity > 0) || !(i.unit_price > 0)
+        )
+      ) {
+        setFormError("Fill in a description, quantity and unit price for every line item.");
+        return;
+      }
+      amount = parsedItems.reduce((sum, i) => sum + i.quantity * i.unit_price, 0);
+    } else {
+      if (!form.amount || parseFloat(form.amount) <= 0) return;
+      amount = parseFloat(form.amount);
+    }
+
     const existingPaid = editingInvoice ? sumPayments(payments, editingInvoice.id) : 0;
 
     if (amount < existingPaid - 0.01) {
@@ -150,8 +221,17 @@ export default function InvoicesPage() {
       : await createInvoice(userId, payload);
 
     if (error || !data) {
-      setFormError("Could not save this invoice. Please try again.");
+      setFormError(friendlyPlanError(error?.message) || "Could not save this invoice. Please try again.");
       setSaving(false);
+      return;
+    }
+
+    // Save line items (or clear them if the user switched back to a single amount).
+    const { error: itemsError } = await saveInvoiceLineItems(data.id, parsedItems);
+    if (itemsError) {
+      setFormError(friendlyPlanError(itemsError.message) || "Invoice saved, but line items could not be saved.");
+      setSaving(false);
+      await refreshInvoicesAndPayments(userId);
       return;
     }
 
@@ -230,7 +310,7 @@ export default function InvoicesPage() {
 
     setSavingPayment(false);
     if (error) {
-      setPaymentError("Could not record this payment. Please try again.");
+      setPaymentError(friendlyPlanError(error.message) || "Could not record this payment. Please try again.");
       return;
     }
 
@@ -300,6 +380,34 @@ export default function InvoicesPage() {
           <Plus size={16} /> New Invoice
         </button>
       </div>
+
+      {/* Pro exports / Free usage */}
+      {!loading && (
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          {isPro ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <a href="/api/export/invoices"
+                className="inline-flex items-center gap-1.5 bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-slate-300 hover:text-white px-3 py-2 rounded-lg text-xs font-medium transition-colors">
+                <FileSpreadsheet size={14} /> Export invoices (CSV)
+              </a>
+              <a href="/api/export/payments"
+                className="inline-flex items-center gap-1.5 bg-slate-900 border border-slate-800 hover:border-indigo-500/50 text-slate-300 hover:text-white px-3 py-2 rounded-lg text-xs font-medium transition-colors">
+                <FileSpreadsheet size={14} /> Export payments (CSV)
+              </a>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="text-slate-500">
+                {invoices.length} of {FREE_LIMITS.invoices} invoices on Free
+              </span>
+              <Link href="/dashboard/billing"
+                className="inline-flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 transition-colors">
+                <Lock size={12} /> Upgrade to Pro for PDF invoices &amp; CSV exports
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Stats */}
       {loading ? (
@@ -435,6 +543,16 @@ export default function InvoicesPage() {
                             <Banknote size={15} />
                           </button>
                         )}
+                        {isPro && (
+                          <a href={`/api/invoices/${invoice.id}/pdf`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Download PDF invoice"
+                            aria-label={`Download PDF for ${invoice.invoice_number ?? "invoice"}`}
+                            className="p-1.5 text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 rounded-lg transition-colors">
+                            <Download size={15} />
+                          </a>
+                        )}
                         <button onClick={() => openEditModal(invoice)}
                           title="Edit invoice"
                           aria-label="Edit invoice"
@@ -461,7 +579,7 @@ export default function InvoicesPage() {
       {/* New / Edit Invoice Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-white font-semibold text-lg">
                 {editingInvoice ? "Edit Invoice" : "New Invoice"}
@@ -490,12 +608,97 @@ export default function InvoicesPage() {
                 </select>
               </div>
               <div>
-                <label className="text-slate-400 text-xs mb-1 block">Amount (₦) *</label>
-                <input type="number" step="0.01" placeholder="150000"
-                  value={form.amount}
-                  onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}
-                  className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500"
-                />
+                <label className="flex items-center gap-2 text-slate-300 text-xs cursor-pointer mb-3">
+                  <input
+                    type="checkbox"
+                    checked={useLineItems}
+                    onChange={(e) => setUseLineItems(e.target.checked)}
+                    className="accent-indigo-600"
+                  />
+                  Break down invoice into line items
+                </label>
+                {useLineItems ? (
+                  <div className="flex flex-col gap-3">
+                    {lineItems.map((item, index) => (
+                      <div key={index} className="bg-slate-800/60 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Description (e.g. Landing page design)"
+                            value={item.description}
+                            onChange={(e) =>
+                              setLineItems((prev) =>
+                                prev.map((row, i) => i === index ? { ...row, description: e.target.value } : row)
+                              )
+                            }
+                            className="flex-1 bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                          />
+                          {lineItems.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setLineItems((prev) => prev.filter((_, i) => i !== index))}
+                              title="Remove line item"
+                              className="p-1.5 text-slate-500 hover:text-red-400 transition-colors"
+                            >
+                              <X size={15} />
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 items-center">
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            placeholder="Qty"
+                            value={item.quantity}
+                            onChange={(e) =>
+                              setLineItems((prev) =>
+                                prev.map((row, i) => i === index ? { ...row, quantity: e.target.value } : row)
+                              )
+                            }
+                            className="bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                          />
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            placeholder="Unit price (₦)"
+                            value={item.unit_price}
+                            onChange={(e) =>
+                              setLineItems((prev) =>
+                                prev.map((row, i) => i === index ? { ...row, unit_price: e.target.value } : row)
+                              )
+                            }
+                            className="bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"
+                          />
+                          <p className="text-right text-slate-300 text-sm">
+                            ₦{((parseFloat(item.quantity) || 0) * (parseFloat(item.unit_price) || 0)).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setLineItems((prev) => [...prev, blankLineItem()])}
+                      className="inline-flex items-center gap-1.5 text-indigo-400 hover:text-indigo-300 text-xs font-medium w-fit transition-colors"
+                    >
+                      <Plus size={14} /> Add line item
+                    </button>
+                    <div className="flex items-center justify-between border-t border-slate-800 pt-3">
+                      <span className="text-slate-400 text-sm">Invoice total</span>
+                      <span className="text-white font-bold text-lg">₦{computedTotal.toLocaleString()}</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-slate-400 text-xs mb-1 block">Amount (₦) *</label>
+                    <input type="number" step="0.01" placeholder="150000"
+                      value={form.amount}
+                      onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}
+                      className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+                )}
               </div>
               <div>
                 <label className="text-slate-400 text-xs mb-1 block">Status</label>
@@ -530,7 +733,7 @@ export default function InvoicesPage() {
                 Cancel
               </button>
               <button onClick={handleSave}
-                disabled={saving || !form.amount || parseFloat(form.amount) <= 0}
+                disabled={saving || (useLineItems ? computedTotal <= 0 : (!form.amount || parseFloat(form.amount) <= 0))}
                 className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white py-2.5 rounded-xl text-sm font-medium transition-colors">
                 {saving ? "Saving..." : editingInvoice ? "Save Changes" : "Create Invoice"}
               </button>

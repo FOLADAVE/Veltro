@@ -30,7 +30,14 @@ export async function POST() {
   // Remove the user's data first (child rows before parents), then the auth
   // user. Any failure stops the process so we never report a half-deleted
   // account as success.
-  for (const table of ["invoices", "projects", "clients", "payments"] as const) {
+  for (const table of [
+    "invoice_line_items",
+    "invoice_payments",
+    "invoices",
+    "projects",
+    "clients",
+    "payments",
+  ] as const) {
     const { error } = await admin.from(table).delete().eq("user_id", user.id);
     if (error) {
       return NextResponse.json(

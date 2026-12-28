@@ -6,6 +6,10 @@ export type Profile = {
   full_name: string
   business_name: string | null
   avatar_url: string | null
+  logo_data_url: string | null
+  bank_name: string | null
+  bank_account_number: string | null
+  bank_account_name: string | null
   plan: 'free' | 'pro'
   plan_expires_at: string | null
   created_at: string
@@ -47,6 +51,17 @@ export type Invoice = {
   created_at: string
 }
 
+export type InvoiceLineItem = {
+  id: string
+  user_id: string
+  invoice_id: string
+  description: string
+  quantity: number
+  unit_price: number
+  position: number
+  created_at: string
+}
+
 export type InvoicePayment = {
   id: string
   user_id: string
@@ -63,6 +78,7 @@ export type Database = {
   clients: Client
   projects: Project
   invoices: Invoice
+  invoice_line_items: InvoiceLineItem
   invoice_payments: InvoicePayment
 }
 

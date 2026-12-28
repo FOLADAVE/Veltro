@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "../../../lib/supabase";
-import { getProjects, createProject, updateProject, deleteProject, getClients } from "../../../lib/db";
+import { getProjects, createProject, updateProject, deleteProject, getClients, getProfile } from "../../../lib/db";
+import { FREE_LIMITS, friendlyPlanError, getEffectivePlan } from "../../../lib/plan";
 import type { Project, Client } from "../../../lib/supabase";
 import { TableSkeleton, StatCardsSkeleton } from "../../../components/Skeletons";
 import { Plus, Pencil, Trash2, X, Search, FolderOpen } from "lucide-react";
@@ -31,6 +32,7 @@ export default function ProjectsPage() {
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [isFree, setIsFree] = useState(true);
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -46,12 +48,14 @@ export default function ProjectsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       setUserId(user.id);
-      const [projectsData, clientsData] = await Promise.all([
+      const [projectsData, clientsData, profile] = await Promise.all([
         getProjects(user.id),
         getClients(user.id),
+        getProfile(user.id),
       ]);
       setProjects(projectsData);
       setClients(clientsData);
+      setIsFree(!profile || getEffectivePlan(profile.plan, profile.plan_expires_at) === "free");
       setLoading(false);
     }
     load();
@@ -95,7 +99,7 @@ export default function ProjectsPage() {
       : await createProject(userId, payload);
 
     if (error) {
-      setFormError("Could not save this project. Please try again.");
+      setFormError(friendlyPlanError(error.message) || "Could not save this project. Please try again.");
       setSaving(false);
       return;
     }
@@ -144,6 +148,11 @@ export default function ProjectsPage() {
         <div>
           <h2 className="text-2xl font-bold text-white">Projects</h2>
           <p className="text-slate-400 text-sm mt-1">Track all your projects and their status.</p>
+          {!loading && isFree && (
+            <p className="text-slate-500 text-xs mt-1">
+              {projects.length} of {FREE_LIMITS.projects} projects on Free
+            </p>
+          )}
         </div>
         <button
           onClick={openAddModal}

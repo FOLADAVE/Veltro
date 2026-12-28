@@ -169,7 +169,12 @@ export default function HomePage() {
             <p className="text-4xl font-bold text-white mb-1">₦0<span className="text-slate-400 text-base font-normal">/month</span></p>
             <p className="text-slate-400 text-sm mb-6">Perfect for getting started</p>
             <ul className="flex flex-col gap-3 mb-8">
-              {["Client management", "Project tracking", "Basic invoice management", "Revenue dashboard"].map((f) => (
+              {[
+                "Up to 5 active clients, 5 projects & 25 invoices",
+                "Invoices with line items & part payments",
+                "Client & project tracking",
+                "Revenue dashboard",
+              ].map((f) => (
                 <li key={f} className="flex items-center gap-2 text-sm text-slate-300">
                   <Check size={14} className="text-green-400 shrink-0" /> {f}
                 </li>
@@ -190,18 +195,19 @@ export default function HomePage() {
             <p className="text-slate-400 text-sm mb-6">For serious freelancers & agencies</p>
             <ul className="flex flex-col gap-3 mb-8">
               {[
-                "Unlimited clients",
-                "Unlimited projects",
-                "Full invoice management",
-                "Advanced revenue analytics",
-                "Priority support",
-                "Early access to new features",
+                "Unlimited clients, projects & invoices",
+                "PDF invoices with your logo & bank details",
+                "CSV exports for invoices & payments",
+                "Everything in Free",
               ].map((f) => (
                 <li key={f} className="flex items-center gap-2 text-sm text-slate-300">
                   <Check size={14} className="text-green-400 shrink-0" /> {f}
                 </li>
               ))}
             </ul>
+            <p className="text-slate-500 text-xs mb-6">
+              Coming soon: automatic payment reminders, shareable invoice links &amp; recurring invoices.
+            </p>
             <Link href="/signup" className="block text-center w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm transition-colors">
               Get started
             </Link>

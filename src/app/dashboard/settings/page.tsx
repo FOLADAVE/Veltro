@@ -6,7 +6,34 @@ import { getProfile, updateProfile } from "../../../lib/db";
 import { getEffectivePlan } from "../../../lib/plan";
 import type { Profile } from "../../../lib/supabase";
 import { Skeleton } from "../../../components/Skeletons";
-import { AlertTriangle, Trash2, X } from "lucide-react";
+import { AlertTriangle, Trash2, X, Upload, Image as ImageIcon } from "lucide-react";
+
+function resizeLogo(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(256 / img.width, 256 / img.height, 1);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error("Could not process image"));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/png"));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Could not read image"));
+    };
+    img.src = url;
+  });
+}
 
 export default function SettingsPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -22,7 +49,12 @@ export default function SettingsPage() {
     full_name: "",
     business_name: "",
     email: "",
+    logo_data_url: "",
+    bank_name: "",
+    bank_account_number: "",
+    bank_account_name: "",
   });
+  const [logoError, setLogoError] = useState("");
   const [passwordForm, setPasswordForm] = useState({
     newPassword: "",
     confirmPassword: "",
@@ -40,6 +72,10 @@ export default function SettingsPage() {
           full_name: profileData.full_name || "",
           business_name: profileData.business_name || "",
           email: profileData.email || "",
+          logo_data_url: profileData.logo_data_url || "",
+          bank_name: profileData.bank_name || "",
+          bank_account_number: profileData.bank_account_number || "",
+          bank_account_name: profileData.bank_account_name || "",
         });
       }
       setLoading(false);
@@ -55,6 +91,10 @@ export default function SettingsPage() {
     const { error } = await updateProfile(profile.id, {
       full_name: form.full_name,
       business_name: form.business_name,
+      logo_data_url: form.logo_data_url || null,
+      bank_name: form.bank_name || null,
+      bank_account_number: form.bank_account_number || null,
+      bank_account_name: form.bank_account_name || null,
     });
     if (error) {
       setError("Failed to save changes. Please try again.");
@@ -63,6 +103,31 @@ export default function SettingsPage() {
       setTimeout(() => setSuccess(""), 3000);
     }
     setSaving(false);
+  }
+
+  async function handleLogoChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setLogoError("");
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setLogoError("Choose a PNG, JPG or WebP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setLogoError("Image must be smaller than 5 MB.");
+      return;
+    }
+    try {
+      const dataUrl = await resizeLogo(file);
+      if (dataUrl.length > 250_000) {
+        setLogoError("That image is too detailed. Try a simpler logo.");
+        return;
+      }
+      setForm((prev) => ({ ...prev, logo_data_url: dataUrl }));
+    } catch {
+      setLogoError("Could not read that image. Try another file.");
+    }
   }
 
   async function handleUpdatePassword() {
@@ -231,6 +296,95 @@ export default function SettingsPage() {
             className="w-fit bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-medium py-2.5 px-6 rounded-xl text-sm transition-colors"
           >
             {saving ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+      </div>
+
+      {/* Business Profile (used on PDF invoices) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-6">
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <h3 className="text-white font-semibold">Business Details</h3>
+          <span className="text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-400 font-medium">
+            Pro PDF invoices
+          </span>
+        </div>
+        <p className="text-slate-400 text-sm mb-6">
+          Your logo and bank account appear on the PDF invoices you send to clients.
+        </p>
+        <div className="flex flex-col gap-4 max-w-md">
+          <div>
+            <label className="text-slate-400 text-xs mb-2 block">Business Logo</label>
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                {form.logo_data_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={form.logo_data_url} alt="Business logo" className="w-full h-full object-contain" />
+                ) : (
+                  <ImageIcon size={22} className="text-slate-600" />
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium px-3 py-2 rounded-lg cursor-pointer transition-colors w-fit">
+                  <Upload size={14} />
+                  {form.logo_data_url ? "Change logo" : "Upload logo"}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleLogoChange}
+                    className="hidden"
+                  />
+                </label>
+                {form.logo_data_url && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, logo_data_url: "" }))}
+                    className="text-slate-500 hover:text-red-400 text-xs w-fit transition-colors"
+                  >
+                    Remove logo
+                  </button>
+                )}
+              </div>
+            </div>
+            {logoError && <p className="text-red-400 text-xs mt-2">{logoError}</p>}
+            <p className="text-slate-600 text-xs mt-2">PNG, JPG or WebP, under 5 MB.</p>
+          </div>
+          <div>
+            <label className="text-slate-400 text-xs mb-1 block">Bank Name</label>
+            <input
+              type="text"
+              value={form.bank_name}
+              onChange={e => setForm(prev => ({ ...prev, bank_name: e.target.value }))}
+              placeholder="e.g. GTBank"
+              className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="text-slate-400 text-xs mb-1 block">Account Name</label>
+            <input
+              type="text"
+              value={form.bank_account_name}
+              onChange={e => setForm(prev => ({ ...prev, bank_account_name: e.target.value }))}
+              placeholder="e.g. Veltro Studio"
+              className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="text-slate-400 text-xs mb-1 block">Account Number</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={form.bank_account_number}
+              onChange={e => setForm(prev => ({ ...prev, bank_account_number: e.target.value }))}
+              placeholder="0123456789"
+              className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+          <button
+            onClick={handleSaveProfile}
+            disabled={saving}
+            className="w-fit bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-medium py-2.5 px-6 rounded-xl text-sm transition-colors"
+          >
+            {saving ? "Saving..." : "Save Business Details"}
           </button>
         </div>
       </div>

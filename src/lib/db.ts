@@ -1,5 +1,5 @@
 import { createClient } from './supabase'
-import type { Client, Project, Invoice, InvoicePayment, Profile } from './supabase'
+import type { Client, Project, Invoice, InvoiceLineItem, InvoicePayment, Profile } from './supabase'
 
 export function toDateString(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -169,6 +169,39 @@ export async function deleteInvoice(invoiceId: string) {
     .from('invoices')
     .delete()
     .eq('id', invoiceId)
+  return { error }
+}
+
+// ==================== INVOICE LINE ITEMS ====================
+
+export type LineItemInput = {
+  description: string;
+  quantity: number;
+  unit_price: number;
+};
+
+export async function getInvoiceLineItems(userId: string): Promise<InvoiceLineItem[]> {
+  const supabase = createClient()
+  const { data, error } = await supabase
+    .from('invoice_line_items')
+    .select('*')
+    .eq('user_id', userId)
+    .order('position', { ascending: true })
+    .order('created_at', { ascending: true })
+  if (error) return []
+  return data
+}
+
+export async function saveInvoiceLineItems(invoiceId: string, items: LineItemInput[]) {
+  const supabase = createClient()
+  const { error } = await supabase.rpc('save_invoice_line_items', {
+    p_invoice_id: invoiceId,
+    p_items: items.map((item) => ({
+      description: item.description,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+    })),
+  })
   return { error }
 }
 

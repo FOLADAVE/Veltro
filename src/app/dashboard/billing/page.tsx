@@ -184,9 +184,9 @@ export default function BillingPage() {
           <p className="text-slate-400 text-sm mb-6">Perfect for getting started</p>
           <ul className="flex flex-col gap-3 mb-6">
             {[
-              "Client management",
-              "Project tracking",
-              "Basic invoice management",
+              "Up to 5 active clients, 5 projects & 25 invoices",
+              "Invoices with line items & part payments",
+              "Client & project tracking",
               "Revenue dashboard",
             ].map((feature) => (
               <li
@@ -225,12 +225,10 @@ export default function BillingPage() {
           </p>
           <ul className="flex flex-col gap-3 mb-6">
             {[
-              "Unlimited clients",
-              "Unlimited projects",
-              "Full invoice management",
-              "Advanced revenue analytics",
-              "Priority support",
-              "Early access to new features",
+              "Unlimited clients, projects & invoices",
+              "PDF invoices with your logo & bank details",
+              "CSV exports for invoices & payments",
+              "Everything in Free",
             ].map((feature) => (
               <li
                 key={feature}
@@ -241,6 +239,9 @@ export default function BillingPage() {
               </li>
             ))}
           </ul>
+          <p className="text-slate-500 text-xs mb-6">
+            Coming soon: automatic payment reminders, shareable invoice links &amp; recurring invoices.
+          </p>
           <button
             onClick={handlePay}
             disabled={paying || loading}

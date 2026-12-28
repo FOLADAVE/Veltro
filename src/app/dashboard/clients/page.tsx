@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "../../../lib/supabase";
-import { getClients, createClient_, updateClient, deleteClient } from "../../../lib/db";
+import { getClients, createClient_, updateClient, deleteClient, getProfile } from "../../../lib/db";
+import { FREE_LIMITS, friendlyPlanError, getEffectivePlan } from "../../../lib/plan";
 import type { Client } from "../../../lib/supabase";
 import { TableSkeleton, StatCardsSkeleton } from "../../../components/Skeletons";
 import { Plus, Pencil, Trash2, X, Search, Users } from "lucide-react";
@@ -16,6 +17,7 @@ export default function ClientsPage() {
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [isFree, setIsFree] = useState(true);
   const [form, setForm] = useState({
     name: "", email: "", phone: "", company: "", status: "active" as "active" | "inactive",
   });
@@ -26,8 +28,9 @@ export default function ClientsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       setUserId(user.id);
-      const data = await getClients(user.id);
+      const [data, profile] = await Promise.all([getClients(user.id), getProfile(user.id)]);
       setClients(data);
+      setIsFree(!profile || getEffectivePlan(profile.plan, profile.plan_expires_at) === "free");
       setLoading(false);
     }
     load();
@@ -63,7 +66,7 @@ export default function ClientsPage() {
       : await createClient_(userId, form);
 
     if (error) {
-      setFormError("Could not save this client. Please try again.");
+      setFormError(friendlyPlanError(error.message) || "Could not save this client. Please try again.");
       setSaving(false);
       return;
     }
@@ -102,6 +105,11 @@ export default function ClientsPage() {
         <div>
           <h2 className="text-2xl font-bold text-white">Clients</h2>
           <p className="text-slate-400 text-sm mt-1">Manage all your clients in one place.</p>
+          {!loading && isFree && (
+            <p className="text-slate-500 text-xs mt-1">
+              {clients.filter(c => c.status === "active").length} of {FREE_LIMITS.activeClients} active clients on Free · mark a client inactive to free a slot
+            </p>
+          )}
         </div>
         <button
           onClick={openAddModal}
