@@ -8,13 +8,13 @@ import {
   FolderOpen,
   FileText,
   Check,
-  MapPin,
   Monitor,
   Palette,
   PenLine,
 } from "lucide-react";
 import { PRO_PRICE_NAIRA } from "../lib/pricing";
 import InstallAppButton from "../components/InstallAppButton";
+import LaunchCountdown from "../components/LaunchCountdown";
 
 const features = [
   {
@@ -87,10 +87,7 @@ export default function HomePage() {
 
       {/* Hero */}
       <section className="max-w-6xl mx-auto px-6 py-24 text-center">
-        <div className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs px-3 py-1.5 rounded-full mb-6">
-          <MapPin size={14} className="text-indigo-400" />
-          Built for Nigerian freelancers &amp; agencies
-        </div>
+        <LaunchCountdown />
         <h1 className="text-5xl md:text-6xl font-bold text-white mb-6 leading-tight">
           Stop managing your
           <span className="text-indigo-400"> business in WhatsApp</span>
