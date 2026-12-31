@@ -16,6 +16,7 @@ import {
 import { PRO_PRICE_NAIRA } from "../lib/pricing";
 import InstallAppButton from "../components/InstallAppButton";
 import LaunchCountdown from "../components/LaunchCountdown";
+import LandingPreview from "../components/LandingPreview";
 
 const features = [
   {
@@ -144,6 +145,9 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* Product Preview */}
+      <LandingPreview />
 
       {/* Social Proof */}
       <section className="max-w-6xl mx-auto px-6 py-20">
