@@ -5,7 +5,7 @@ import {
   BarChart2,
   Shield,
   Users,
-  CreditCard,
+  Wallet,
   FolderOpen,
   FileText,
   Check,
@@ -31,7 +31,7 @@ const features = [
   {
     icon: FileText,
     title: "Invoice Management",
-    description: "Create invoices, track who has paid and who hasn't. Stop chasing clients in DMs for your money.",
+    description: "Create invoices with line items, record full or part payments, and track every balance due. Stop chasing clients in DMs for your money.",
   },
   {
     icon: BarChart2,
@@ -39,14 +39,14 @@ const features = [
     description: "See your monthly revenue, active clients and pending invoices at a glance. Know your numbers at all times.",
   },
   {
-    icon: CreditCard,
-    title: "Subscription Billing",
-    description: "Simple, transparent pricing. Upgrade to Pro when your business grows and needs more power.",
+    icon: Wallet,
+    title: "Part Payments",
+    description: "Client paid ₦60k of ₦100k? Log each instalment and see exactly what's left — no more guessing or awkward follow-ups.",
   },
   {
     icon: Shield,
     title: "Secure & Private",
-    description: "Your business data is yours alone. Enterprise-grade security with Supabase keeps everything protected.",
+    description: "Your business data is yours alone. Each account sees only its own clients, projects and invoices.",
   },
 ];
 
@@ -97,8 +97,11 @@ export default function HomePage() {
           Stop managing your
           <span className="text-indigo-400"> business in WhatsApp</span>
         </h1>
-        <p className="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto mb-10">
+        <p className="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto mb-4">
           Veltro gives Nigerian freelancers and agencies one clean dashboard to manage clients, track projects, send invoices and monitor revenue — all in one place.
+        </p>
+        <p className="text-indigo-300 text-sm sm:text-base font-medium mb-10">
+          Client paid ₦60k of ₦100k? Veltro tracks the balance.
         </p>
         <div className="flex items-center justify-center gap-4 flex-wrap">
           <Link href="/signup" className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-8 py-3 rounded-lg transition-colors text-sm">
@@ -226,7 +229,7 @@ export default function HomePage() {
           Ready to run your business properly?
         </h2>
         <p className="text-slate-400 mb-8">
-          Join Nigerian freelancers and agencies already using Veltro to manage their business like a professional.
+          Be one of the first Nigerian freelancers and agencies to run their business on Veltro.
         </p>
         <Link href="/signup" className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-10 py-3 rounded-lg transition-colors text-sm">
           Get started for free
@@ -237,7 +240,10 @@ export default function HomePage() {
       <footer className="border-t border-slate-800 px-6 py-8 max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Image src="/veltro.png" alt="Veltro" width={30} height={30} />
-          <span className="text-slate-400 text-sm">© {new Date().getFullYear()} Veltro. All rights reserved.</span>
+          <div>
+            <p className="text-slate-400 text-sm">© {new Date().getFullYear()} Veltro. All rights reserved.</p>
+            <p className="text-slate-500 text-xs mt-0.5">Built by Folarin in Lagos for freelancers like me.</p>
+          </div>
         </div>
         <div className="flex items-center gap-6 text-sm text-slate-400">
           <Link href="/login" className="hover:text-white transition-colors">Log in</Link>
